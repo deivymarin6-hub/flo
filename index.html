@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cielo nocturno con Loto</title>
+  <style>
+    :root{
+      --violet1: #0b0011;
+      --violet2: #2b0038;
+      --accent1: #b368ff;
+      --accent2: #ffb3e6;
+      --water: rgba(6,6,20,0.6);
+    }
+
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(80,0,100,0.18), transparent 10%),
+                  linear-gradient(180deg, var(--violet1) 0%, var(--violet2) 55%, #070013 100%);
+      overflow:hidden;
+    }
+
+    /* contenedor general */
+    .scene{
+      position:relative;
+      width:100%;
+      height:100vh;
+    }
+
+    /* estrellas (contenedor) */
+    .stars{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:1;
+    }
+    .star{
+      position:absolute;
+      background: white;
+      border-radius:50%;
+      opacity:0.85;
+      box-shadow: 0 0 6px rgba(255,255,255,0.6);
+      transform: translate3d(0,0,0);
+      animation: twinkle linear infinite;
+    }
+    @keyframes twinkle{
+      0%{ opacity:0.2; transform: scale(0.9) translateY(0); }
+      50%{ opacity:1; transform: scale(1.05) translateY(-1px); }
+      100%{ opacity:0.2; transform: scale(0.9) translateY(0); }
+    }
+
+    /* luna */
+    .moon{
+      position:absolute;
+      right:6%;
+      top:8%;
+      width:120px;
+      height:120px;
+      border-radius:50%;
+      background: radial-gradient(circle at 30% 30%, #fff 0%, #f0f0ff 18%, #d6d6ff 40%, #a99bff 100%);
+      box-shadow: 0 0 40px rgba(170,150,255,0.25), inset -6px -6px 18px rgba(0,0,0,0.12);
+      z-index:2;
+      filter: drop-shadow(0 6px 18px rgba(80,0,120,0.25));
+      transform-origin:center;
+      animation: slow-rotate 40s linear infinite;
+    }
+    @keyframes slow-rotate{
+      0%{ transform: rotate(0deg) translateZ(0); }
+      100%{ transform: rotate(360deg) translateZ(0); }
+    }
+    .moon::after{
+      content:"";
+      position:absolute;
+      left:18%;
+      top:28%;
+      width:46%;
+      height:46%;
+      border-radius:50%;
+      background:rgba(0,0,0,0.06);
+      filter: blur(1px);
+    }
+
+    /* capa para lotos */
+    .lotus-layer{
+      position:absolute;
+      left:0;
+      right:0;
+      bottom:0;
+      height:45vh;
+      pointer-events:none;
+      z-index:3;
+      overflow:visible;
+    }
+
+    /* agua / base */
+    .water{
+      position:absolute;
+      left:0;
+      right:0;
+      bottom:0;
+      height:24vh;
+      background: linear-gradient(180deg, rgba(10,6,20,0.0) 0%, rgba(6,6,20,0.5) 30%, rgba(0,0,0,0.8) 100%);
+      backdrop-filter: blur(1px);
+      z-index:4;
+      box-shadow: inset 0 40px 120px rgba(10,2,30,0.6);
+    }
+
+    /* cada loto (contiene el SVG) */
+    .loto{
+      position:absolute;
+      bottom: 10px; /* base */
+      transform-origin: center bottom;
+      filter: drop-shadow(0 8px 14px rgba(0,0,0,0.45));
+      will-change: transform, opacity;
+      animation-name: floaty;
+      animation-iteration-count: infinite;
+      animation-timing-function: ease-in-out;
+    }
+    @keyframes floaty{
+      0%{ transform: translateY(0) rotate(-3deg); }
+      50%{ transform: translateY(-18px) rotate(3deg); }
+      100%{ transform: translateY(0) rotate(-3deg); }
+    }
+
+    /* reflexión sutil */
+    .loto .reflection{
+      transform: scaleY(-1);
+      opacity:0.12;
+      filter: blur(2px);
+      mix-blend-mode: overlay;
+      transform-origin: center top;
+    }
+
+    /* estilos del SVG del loto */
+    svg.lotus-svg{
+      display:block;
+      width:120px;
+      height:auto;
+    }
+    /* pequeño detalle: pétalos centrales más brillantes */
+    .petal-core{ fill: var(--accent2); }
+    .petal-outer{ fill: var(--accent1); opacity:0.95; }
+    .stem{ fill: #0b2a18; }
+
+    /* responsividad */
+    @media (max-width:600px){
+      .moon{ width:86px; height:86px; right:4%; top:6%; }
+      .water{ height:30vh; }
+    }
+
+    /* texto en pantalla (opcional) */
+    .credit {
+      position:absolute;
+      left:14px;
+      bottom:14px;
+      color:rgba(255,255,255,0.6);
+      font-size:13px;
+      z-index:6;
+      user-select:none;
+      pointer-events:none;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    }
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene">
+    <div class="stars" id="stars"></div>
+
+    <div class="moon" aria-hidden="true"></div>
+
+    <div class="lotus-layer" id="lotusLayer"></div>
+
+    <div class="water" aria-hidden="true"></div>
+
+    <div class="credit">Flores de loto — diseño generado</div>
+  </div>
+
+  <!-- Plantilla SVG para la flor de loto (oculta) -->
+  <svg id="lotus-template" style="display:none" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <!-- Tallito -->
+    <g class="loto-group" transform="translate(100,120)">
+      <path class="stem" d="M0,0 C-2,20 -3,60 -6,90 C-7,100 -2,100 0,100 C2,100 7,100 6,90 C3,60 2,20 0,0 Z"></path>
+
+      <!-- pétalos exteriores -->
+      <g transform="translate(0,-20)">
+        <path class="petal-outer" d="M0,-20 C-18,-32 -42,-40 -56,-20 C-44,-12 -26,-6 0,6 C26,-6 44,-12 56,-20 C42,-40 18,-32 0,-20 Z" />
+        <path class="petal-outer" d="M0,-20 C-12,-36 12,-36 0,-20 Z" opacity="0.9"/>
+        <!-- pétalos centrales -->
+        <path class="petal-core" d="M0,-6 C-8,-14 -12,-24 0,-34 C12,-24 8,-14 0,-6 Z" />
+      </g>
+    </g>
+  </svg>
+
+  <script>
+    /* Genera estrellas */
+    (function createStars(){
+      const starsContainer = document.getElementById('stars');
+      const count = 120; // número de estrellas
+      const vw = () => Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+      const vh = () => Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0);
+
+      for(let i=0;i<count;i++){
+        const s = document.createElement('div');
+        s.className = 'star';
+        const size = Math.random()*2.8 + 0.6; // 0.6 - 3.4px
+        s.style.width = size + 'px';
+        s.style.height = size + 'px';
+        s.style.left = Math.random()*100 + '%';
+        s.style.top = Math.random()*65 + '%'; // solo en la parte superior
+        s.style.opacity = (0.3 + Math.random()*0.9).toFixed(2);
+        const dur = (2 + Math.random()*6).toFixed(2) + 's';
+        s.style.animationDuration = dur;
+        s.style.animationDelay = (Math.random()*6).toFixed(2) + 's';
+        starsContainer.appendChild(s);
+      }
+    })();
+
+    /* Genera varias flores de loto usando la plantilla SVG */
+    (function createLotuses(){
+      const layer = document.getElementById('lotusLayer');
+      const template = document.getElementById('lotus-template');
+      const num = 8; // cuantas flores
+      const width = () => Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+
+      function placeOne(i){
+        const clone = template.cloneNode(true);
+        clone.style.display = 'block';
+        clone.id = '';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'loto';
+        // tamaño aleatorio
+        const scale = 0.6 + Math.random()*1.2; // 0.6 - 1.8
+        clone.querySelector('.loto-group').setAttribute('transform', `translate(100,120) scale(${scale})`);
+        // posición horizontal aleatoria a lo largo del ancho
+        const x = Math.random() * 100; // porcentaje
+        wrapper.style.left = `calc(${x}% - ${60*scale}px)`;
+        // anchura del SVG para adaptar tamaño visual
+        const svg = clone;
+        svg.classList.add('lotus-svg');
+
+        // animación: duración y retraso
+        const dur = 6 + Math.random()*8; // 6 - 14s
+        wrapper.style.animationDuration = dur + 's';
+        wrapper.style.animationDelay = (Math.random()*4) + 's';
+
+        // opacidad según tamaño para dar profundidad
+        wrapper.style.opacity = 0.65 + (scale*0.2);
+
+        // rotación random ligera
+        const rot = -6 + Math.random()*12;
+        wrapper.style.transform = `translateY(0) rotate(${rot}deg)`;
+
+        // Reflection (usar el mismo svg invertido)
+        const reflection = svg.cloneNode(true);
+        reflection.classList.add('reflection');
+        reflection.style.width = (120*scale) + 'px';
+        reflection.style.marginTop = '6px';
+        // ajustar colores de reflexión (oscurecer)
+        reflection.querySelectorAll('.petal-core, .petal-outer').forEach(el=>{
+          el.setAttribute('fill', 'black');
+          el.setAttribute('opacity', '0.18');
+        });
+        reflection.querySelectorAll('.stem').forEach(el=>{
+          el.setAttribute('fill','black');
+          el.setAttribute('opacity','0.06');
+        });
+
+        wrapper.appendChild(svg);
+        wrapper.appendChild(reflection);
+        layer.appendChild(wrapper);
+      }
+
+      for(let i=0;i<num;i++) placeOne(i);
+
+      // reajustar posiciones al cambiar tamaño de ventana para evitar recortes extremos
+      window.addEventListener('resize', ()=> {
+        // opcional: simple reajuste: agrega + o - 0.5% a cada loto para variación
+        document.querySelectorAll('.loto').forEach((el,i)=>{
+          const cur = parseFloat(el.style.left) || (i*10);
+          const jitter = (-4 + Math.random()*8);
+          el.style.left = `calc(${Math.min(Math.max(cur + jitter, 2), 96)}% - ${el.offsetWidth/2}px)`;
+        });
+      });
+    })();
+
+    /* Efecto suave de parpadeo de la luna (opcional) */
+    (function moonPulse(){
+      const moon = document.querySelector('.moon');
+      let dir = 1;
+      setInterval(()=>{
+        const current = parseFloat(getComputedStyle(moon).getPropertyValue('--pulse') || 0);
+        // usar transform scale alternado con opacidad ligera
+        moon.animate([
+          { transform: 'scale(0.995)', opacity: 0.98 },
+          { transform: 'scale(1.01)',  opacity: 1 }
+        ], { duration: 6000, iterations: 1, easing:'ease-in-out' });
+      }, 6200 + Math.random()*1800);
+    })();
+  </script>
+</body>
+</html>
